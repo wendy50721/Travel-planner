@@ -1,0 +1,619 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>北京新春行 2026</title>
+  <script src="https://unpkg.com/vue@3/dist/vue.global.js"></script>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            morandi: {
+              red: '#a25754',      // 新年紅
+              darkRed: '#7e3f3d',  // 沉穩紅
+              gold: '#cba77b',     // 燙金
+              bg: '#f7f4ef',       // 宣紙白
+              card: '#ffffff',
+              text: '#4a4341',     // 咖灰
+              blue: '#5c738b',
+              green: '#748b75'
+            }
+          },
+          boxShadow: {
+            'app': '0 4px 20px -2px rgba(162, 87, 84, 0.15)'
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    body { background-color: #f7f4ef; color: #4a4341; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; overflow: hidden; }
+    .hide-scrollbar::-webkit-scrollbar { display: none; }
+    .hide-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    .slide-up-enter-active, .slide-up-leave-active { transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1); }
+    .slide-up-enter-from, .slide-up-leave-to { transform: translateY(100%); }
+    .fade-enter-active, .fade-leave-active { transition: opacity 0.2s ease; }
+    .fade-enter-from, .fade-leave-to { opacity: 0; }
+  </style>
+</head>
+<body>
+  <div id="app" class="max-w-md mx-auto h-screen bg-morandi-bg flex flex-col relative overflow-hidden shadow-2xl">
+    
+    <header class="bg-gradient-to-br from-morandi-red to-morandi-darkRed text-white pt-6 pb-2 rounded-b-[2rem] shadow-app relative z-20 shrink-0">
+      <div class="absolute top-6 right-6 flex space-x-4 z-30">
+        <button @click="showTodo = true" class="w-10 h-10 rounded-full bg-white/20 backdrop-blur-sm flex items-center justify-center text-lg hover:bg-white/30 transition shadow-sm">
+          <i class="fa-solid fa-list-check"></i>
+        </button>
+        <button @click="showExpenseList = true" class="w-10 h-10 rounded-full bg-white/20 backdrop-blur-sm flex items-center justify-center text-lg hover:bg-white/30 transition shadow-sm">
+          <i class="fa-solid fa-calculator"></i>
+        </button>
+      </div>
+
+      <div class="px-6 mb-4 mt-2 relative z-10">
+        <h1 class="text-2xl font-black tracking-widest mb-1">新春北京行</h1>
+        <p class="text-xs text-morandi-gold font-medium tracking-wider">2026/02/21 - 02/28</p>
+      </div>
+
+      <div class="w-full overflow-x-auto hide-scrollbar scroll-smooth touch-pan-x" style="-webkit-overflow-scrolling: touch;">
+        <div class="flex px-6 pb-4 pt-2 gap-3 w-max">
+          <button v-for="day in days" :key="day.id" 
+                  @click="selectedDayId = day.id"
+                  class="flex-shrink-0 flex flex-col items-center justify-center w-[4.5rem] h-20 rounded-2xl transition-all duration-300 border"
+                  :class="selectedDayId === day.id ? 'bg-morandi-bg text-morandi-darkRed shadow-lg scale-105 border-transparent' : 'bg-white/10 text-white border-white/20'">
+            <span class="text-2xl font-black mb-1 leading-none">{{ day.dayOfWeek }}</span>
+            <span class="text-[11px] tracking-widest">{{ day.date }}</span>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <main class="flex-1 overflow-y-auto px-5 pt-5 pb-10 hide-scrollbar relative z-10">
+      
+      <div v-if="todayWeather" class="mb-5 bg-gradient-to-r from-[#e8e1d5] to-[#f4f1ec] rounded-2xl p-4 flex items-center shadow-sm border border-morandi-gold/30">
+        <div class="text-4xl mr-4">{{ todayWeather.icon }}</div>
+        <div class="flex-1">
+          <div class="text-sm font-bold text-morandi-text mb-1">今日天氣預估</div>
+          <div class="flex items-baseline mb-1">
+            <span class="text-2xl font-black text-morandi-darkRed mr-2">{{ todayWeather.min }}° ~ {{ todayWeather.max }}°</span>
+            <span class="text-xs text-morandi-text/60 font-bold">體感 {{ todayWeather.appMin }}° ~ {{ todayWeather.appMax }}°</span>
+          </div>
+          <div class="text-[11px] text-morandi-text/80 bg-white/50 inline-block px-2 py-0.5 rounded-md">
+            <i class="fa-solid fa-shirt mr-1 text-morandi-blue"></i> {{ todayWeather.advice }}
+          </div>
+        </div>
+      </div>
+
+      <div class="space-y-5">
+        <div v-for="(item, idx) in currentDayData?.events" :key="idx" 
+             class="bg-white rounded-[1.25rem] p-5 shadow-sm border border-morandi-gold/20 relative overflow-hidden group">
+          
+          <div v-if="item.deco" class="absolute -right-4 -bottom-4 text-[5rem] opacity-5 select-none pointer-events-none">
+            <i class="fa-solid" :class="item.deco"></i>
+          </div>
+
+          <div class="flex justify-between items-center mb-3">
+            <span class="text-xs font-black text-white bg-morandi-blue px-3 py-1 rounded-full shadow-sm tracking-wider">
+              {{ item.time }}
+            </span>
+            <a :href="'https://ditu.amap.com/search?query=' + item.title" target="_blank" 
+               class="flex items-center text-[11px] font-bold text-morandi-red bg-morandi-red/10 px-3 py-1.5 rounded-full hover:bg-morandi-red hover:text-white transition-colors relative z-10">
+              <i class="fa-solid fa-location-arrow mr-1.5"></i> 高德地圖
+            </a>
+          </div>
+          
+          <h3 class="text-xl font-bold text-morandi-text mb-2 flex items-center">
+             {{ item.title }}
+             <span v-if="item.emoji" class="ml-2 text-lg">{{ item.emoji }}</span>
+          </h3>
+          <p class="text-sm text-morandi-text/80 mb-4 leading-relaxed">{{ item.desc }}</p>
+
+          <div class="flex flex-wrap gap-2 mb-4 relative z-10">
+            <div v-if="item.hours" class="flex items-center bg-morandi-bg text-morandi-text/80 text-[10px] px-2 py-1 rounded-lg">
+              <i class="fa-regular fa-clock mr-1 text-morandi-gold"></i> {{ item.hours }}
+            </div>
+            <div v-if="item.ticket !== undefined" class="flex items-center text-[10px] px-2 py-1 rounded-lg"
+                 :class="item.ticket ? 'bg-morandi-red/10 text-morandi-red' : 'bg-morandi-green/10 text-morandi-green'">
+              <i class="fa-solid fa-ticket mr-1"></i> {{ item.ticket ? '需門票' : '免門票' }}
+            </div>
+          </div>
+
+          <div v-if="item.history" class="mt-2 bg-[#fbfaf8] p-3.5 rounded-xl border border-morandi-gold/30 relative z-10">
+            <div class="flex items-center text-morandi-darkRed cursor-pointer select-none" @click="item.showHistory = !item.showHistory">
+              <i class="fa-solid fa-scroll mr-2 text-sm"></i>
+              <span class="text-sm font-bold">歷史故事與必看亮點</span>
+              <i class="fa-solid fa-chevron-down ml-auto text-xs transition-transform duration-300" :class="item.showHistory ? 'rotate-180' : ''"></i>
+            </div>
+            <transition name="fade">
+              <div v-show="item.showHistory" class="text-[13px] text-morandi-text/90 leading-relaxed mt-3 border-t border-morandi-gold/20 pt-3 whitespace-pre-line">
+                {{ item.history }}
+              </div>
+            </transition>
+          </div>
+        </div>
+      </div>
+    </main>
+
+    <transition name="slide-up">
+      <div v-if="showTodo" class="absolute inset-0 bg-morandi-bg z-40 flex flex-col h-full">
+        <div class="bg-morandi-blue text-white p-5 pt-8 flex justify-between items-center rounded-b-[2rem] shadow-sm shrink-0">
+          <button @click="showTodo = false" class="text-xl px-2"><i class="fa-solid fa-chevron-left"></i></button>
+          <h2 class="text-lg font-bold tracking-wider">行前與旅途待辦</h2>
+          <div class="w-8"></div>
+        </div>
+        <div class="flex-1 overflow-y-auto p-6 space-y-4">
+          <div class="flex space-x-2 mb-2">
+            <input v-model="newTodoText" @keyup.enter="addTodo" type="text" placeholder="新增待辦事項..." 
+                   class="flex-1 bg-white rounded-xl px-4 py-3 text-sm border-none shadow-sm outline-none">
+            <button @click="addTodo" class="bg-morandi-blue text-white w-12 rounded-xl shadow-sm flex items-center justify-center">
+              <i class="fa-solid fa-plus"></i>
+            </button>
+          </div>
+          <div class="bg-white rounded-2xl p-2 shadow-sm">
+            <label v-for="(todo, idx) in todos" :key="idx" class="flex items-center p-3 border-b border-morandi-bg last:border-0 cursor-pointer">
+              <div class="relative flex items-center justify-center w-5 h-5 mr-3 border-2 rounded border-morandi-blue" :class="todo.done ? 'bg-morandi-blue' : 'bg-transparent'">
+                <i v-show="todo.done" class="fa-solid fa-check text-white text-[10px]"></i>
+                <input type="checkbox" v-model="todo.done" class="opacity-0 absolute inset-0 cursor-pointer">
+              </div>
+              <span class="text-sm flex-1" :class="todo.done ? 'line-through text-morandi-text/40' : 'text-morandi-text font-medium'">{{ todo.text }}</span>
+              <button @click.stop="removeTodo(idx)" class="text-morandi-red/50 hover:text-morandi-red p-2"><i class="fa-solid fa-trash-can text-xs"></i></button>
+            </label>
+          </div>
+        </div>
+      </div>
+    </transition>
+
+    <transition name="slide-up">
+      <div v-if="showExpenseList" class="absolute inset-0 bg-morandi-bg z-40 flex flex-col h-full">
+        <div class="bg-gradient-to-br from-morandi-gold to-[#bda06f] text-white p-5 pt-8 flex justify-between items-center rounded-b-[2rem] shadow-sm shrink-0">
+          <button @click="showExpenseList = false" class="text-xl px-2"><i class="fa-solid fa-chevron-left"></i></button>
+          <div class="text-center">
+            <h2 class="text-sm font-bold tracking-wider mb-1">總花費 (TWD)</h2>
+            <div class="text-2xl font-black">NT$ {{ totalTwd }}</div>
+          </div>
+          <div class="w-8"></div>
+        </div>
+        
+        <div class="flex-1 overflow-y-auto p-5 pb-24">
+          
+          <div class="bg-white rounded-[1.25rem] p-4 shadow-sm border border-morandi-gold/20 mb-5 relative overflow-hidden">
+            <div class="flex items-center justify-between mb-3 relative z-10">
+              <span class="text-[13px] font-bold text-morandi-text flex items-center">
+                <i class="fa-solid fa-money-bill-transfer text-morandi-gold mr-2"></i>快捷匯率換算
+              </span>
+              <span class="text-[10px] text-morandi-text/60 bg-morandi-bg px-2 py-1 rounded-md">目前匯率：{{ exchangeRate }}</span>
+            </div>
+            <div class="flex items-center space-x-2 relative z-10">
+              <div class="relative flex-1">
+                <span class="absolute left-3 top-1/2 -translate-y-1/2 text-morandi-text/50 font-bold text-sm">¥</span>
+                <input v-model.number="quickRmb" @input="handleQuickRmbInput" type="number" placeholder="RMB" class="w-full bg-morandi-bg/80 rounded-xl pl-7 p-2.5 text-base font-black text-morandi-darkRed border-none outline-none focus:ring-1 focus:ring-morandi-gold transition">
+              </div>
+              <i class="fa-solid fa-right-left text-morandi-text/30 text-xs"></i>
+              <div class="relative flex-1">
+                <span class="absolute left-3 top-1/2 -translate-y-1/2 text-morandi-text/50 font-bold text-sm">$</span>
+                <input v-model.number="quickTwd" @input="handleQuickTwdInput" type="number" placeholder="TWD" class="w-full bg-morandi-bg/80 rounded-xl pl-7 p-2.5 text-base font-black text-morandi-text border-none outline-none focus:ring-1 focus:ring-morandi-gold transition">
+              </div>
+            </div>
+          </div>
+
+          <div v-if="sortedExpenses.length === 0" class="text-center text-sm text-morandi-text/40 py-8">
+            <i class="fa-solid fa-receipt text-3xl mb-3 opacity-50 text-morandi-gold"></i>
+            <p>目前還沒有記帳紀錄喔！</p>
+          </div>
+          
+          <div class="space-y-3">
+            <div v-for="exp in sortedExpenses" :key="exp.id" class="bg-white rounded-2xl p-4 shadow-sm border border-morandi-gold/10">
+              <div class="flex justify-between items-center">
+                <div class="flex items-center">
+                  <div class="w-10 h-10 rounded-full flex items-center justify-center mr-3 shrink-0" :class="getCategoryStyle(exp.category)">
+                    <i class="fa-solid" :class="getCategoryIcon(exp.category)"></i>
+                  </div>
+                  <div>
+                    <div class="text-sm font-bold text-morandi-text mb-0.5 flex items-center">
+                      {{ exp.name }} 
+                      <span class="text-[9px] font-normal text-white px-1.5 py-0.5 rounded ml-1.5 shadow-sm" 
+                            :class="exp.payer === 'Wayne' ? 'bg-[#5c738b]' : 'bg-[#a25754]'">
+                        {{ exp.payer }}
+                      </span>
+                    </div>
+                    <div class="text-[10px] text-morandi-text/60 font-medium mb-0.5">{{ exp.dateStr }}</div>
+                    <div class="text-[10px] text-morandi-text/40">{{ exp.method }}<span v-if="exp.note"> • {{ exp.note }}</span></div>
+                  </div>
+                </div>
+                <div class="text-right shrink-0">
+                  <div class="text-[15px] font-bold text-morandi-text">¥ {{ exp.rmb }}</div>
+                  <div class="text-[11px] text-morandi-red font-medium">NT$ {{ exp.twd }}</div>
+                </div>
+              </div>
+              <div class="flex justify-end space-x-1 mt-2 pt-2 border-t border-morandi-bg">
+                <button @click="openEditExpense(exp)" class="text-[10px] text-morandi-blue px-2 py-0.5 rounded hover:bg-morandi-blue/10 transition-colors">
+                  <i class="fa-solid fa-pen mr-1"></i>編輯
+                </button>
+                <button @click="deleteExpense(exp.id)" class="text-[10px] text-morandi-red px-2 py-0.5 rounded hover:bg-morandi-red/10 transition-colors">
+                  <i class="fa-solid fa-trash-can mr-1"></i>刪除
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <button @click="openAddExpense" class="absolute bottom-8 right-6 w-14 h-14 bg-morandi-red text-white rounded-full shadow-[0_10px_25px_-5px_rgba(162,87,84,0.5)] flex items-center justify-center text-2xl hover:bg-morandi-darkRed transition-transform active:scale-95 z-50">
+          <i class="fa-solid fa-plus"></i>
+        </button>
+      </div>
+    </transition>
+
+    <transition name="slide-up">
+      <div v-if="showExpenseForm" class="absolute inset-0 bg-white z-50 flex flex-col h-full">
+        <div class="bg-morandi-red text-white p-5 pt-8 flex justify-between items-center rounded-b-[2rem] shadow-sm shrink-0">
+          <button @click="showExpenseForm = false" class="text-xl px-2"><i class="fa-solid fa-xmark"></i></button>
+          <h2 class="text-lg font-bold tracking-wider">{{ editingId ? '編輯花費' : '新增一筆花費' }}</h2>
+          <div class="w-8"></div>
+        </div>
+
+        <div class="flex-1 overflow-y-auto p-6 space-y-5 hide-scrollbar">
+          <div class="grid grid-cols-2 gap-4">
+            <div>
+              <label class="block text-[11px] font-bold text-morandi-text/70 mb-1.5 ml-1">所屬日期</label>
+              <select v-model="newExpense.dateId" class="w-full bg-morandi-bg text-morandi-text rounded-xl p-3 text-sm border border-morandi-gold/20 outline-none">
+                <option v-for="d in days" :value="d.id" :key="d.id">{{ d.date }} ({{ d.dayOfWeek }})</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-[11px] font-bold text-morandi-text/70 mb-1.5 ml-1">付款人</label>
+              <select v-model="newExpense.payer" class="w-full bg-morandi-bg text-morandi-text rounded-xl p-3 text-sm border border-morandi-gold/20 outline-none font-bold">
+                <option>Wayne</option>
+                <option>Wendy</option>
+              </select>
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-[11px] font-bold text-morandi-text/70 mb-2 ml-1">消費類別</label>
+            <div class="grid grid-cols-3 gap-2">
+              <button v-for="cat in categories" :key="cat.name" @click="newExpense.category = cat.name"
+                      class="py-2.5 rounded-xl text-xs font-bold transition-all border flex flex-col items-center justify-center gap-1"
+                      :class="newExpense.category === cat.name ? 'bg-morandi-red/10 border-morandi-red text-morandi-red' : 'bg-white border-morandi-bg text-morandi-text/60'">
+                <i class="fa-solid text-lg" :class="cat.icon"></i>
+                {{ cat.name }}
+              </button>
+            </div>
+          </div>
+
+          <div class="space-y-4 bg-morandi-bg/50 p-4 rounded-2xl border border-morandi-gold/20">
+            <div>
+              <label class="block text-[11px] font-bold text-morandi-text/70 mb-1.5 ml-1">項目名稱</label>
+              <input v-model="newExpense.name" type="text" placeholder="例如：四季民福烤鴨" class="w-full bg-white rounded-xl p-3 text-sm border-none shadow-sm outline-none">
+            </div>
+            <div class="grid grid-cols-2 gap-4">
+              <div>
+                <label class="block text-[11px] font-bold text-morandi-text/70 mb-1.5 ml-1">人民幣 (RMB)</label>
+                <div class="relative">
+                  <span class="absolute left-3 top-1/2 -translate-y-1/2 text-morandi-text/50 font-bold">¥</span>
+                  <input v-model.number="newExpense.rmb" @input="calcTwd" type="number" placeholder="0.00" class="w-full bg-white rounded-xl pl-8 p-3 text-lg font-black text-morandi-darkRed border-none shadow-sm outline-none">
+                </div>
+              </div>
+              <div>
+                <label class="block text-[11px] font-bold text-morandi-text/70 mb-1.5 ml-1">折合台幣 (TWD)</label>
+                <div class="relative">
+                  <span class="absolute left-3 top-1/2 -translate-y-1/2 text-morandi-text/50 font-bold">$</span>
+                  <input v-model.number="newExpense.twd" @input="calcRmb" type="number" placeholder="0" class="w-full bg-white rounded-xl pl-8 p-3 text-lg font-black text-morandi-text border-none shadow-sm outline-none">
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-[11px] font-bold text-morandi-text/70 mb-1.5 ml-1">支付方式</label>
+            <select v-model="newExpense.method" class="w-full bg-white rounded-xl p-3 text-sm border border-morandi-bg shadow-sm outline-none">
+              <option v-for="m in paymentMethods" :key="m" :value="m">{{ m }}</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-[11px] font-bold text-morandi-text/70 mb-1.5 ml-1">備註 (選填)</label>
+            <input v-model="newExpense.note" type="text" placeholder="有什麼想記下的嗎？" class="w-full bg-white rounded-xl p-3 text-sm border border-morandi-bg shadow-sm outline-none">
+          </div>
+          
+          <button @click="saveExpense" class="w-full bg-gradient-to-r from-morandi-red to-morandi-darkRed text-white py-4 rounded-xl font-bold shadow-app text-lg tracking-widest mt-6 active:scale-[0.98] transition-transform">
+            儲存紀錄
+          </button>
+        </div>
+      </div>
+    </transition>
+
+  </div>
+
+  <script>
+    const { createApp, ref, computed, onMounted } = Vue;
+
+    const itineraryData = [
+      {
+        id: 'day1', date: '2/21', dayOfWeek: '六',
+        events: [
+          { time: '下午', title: '抵達機場', emoji: '✈️', deco: 'fa-plane', desc: '航班抵達北京，搭乘快線進市區', hours: '24小時' },
+          { time: '下午', title: '飯店 Check-in', emoji: '🏨', desc: '入住 base佰舍，稍作安頓', hours: '24小時' },
+          { time: '傍晚', title: '隆福寺 / 王府井大街', emoji: '🏮', desc: '隆福寺頂樓賞景，王府井感受過年氣氛與晚餐', hours: '全天開放' },
+          { time: '晚上', title: '西什庫教堂', emoji: '⛪', desc: '視體力前往，傍晚點燈極具氛圍', hours: '09:00-17:00' }
+        ]
+      },
+      {
+        id: 'day2', date: '2/22', dayOfWeek: '日',
+        events: [
+          { time: '上午', title: '天壇公園', emoji: '⛩️', deco: 'fa-archway', desc: '建議買聯票參觀祈年殿，腹地廣大避開人擠人。', hours: '06:00-22:00', ticket: true, showHistory: false, 
+            history: '明清兩代皇帝「祭天」和「祈穀」的場所。建築設計處處體現「天圓地方」宇宙觀。\n\n🌟 必看亮點：\n1. 祈年殿：三重檐圓形大殿，內部完全不用大樑與長檩。\n2. 回音壁：皇穹宇圓形圍牆，聲波折射奇蹟。\n3. 圜丘壇：祭天的高台，站在天心石說話有回音共鳴。' },
+          { time: '下午', title: '前門大街 / 大柵欄', emoji: '🍢', desc: '老字號商業街，隨時可找店休息吃美食。', hours: '全天開放' }
+        ]
+      },
+      {
+        id: 'day3', date: '2/23', dayOfWeek: '一',
+        events: [
+          { time: '上午', title: '鳥巢 / 水立方', emoji: '🏟️', desc: '奧林匹克公園腹地廣，適合拍照打卡', hours: '09:00-22:00', ticket: true, showHistory: false, 
+            history: '2008年北京奧運的核心場館。\n\n🌟 必看亮點：\n1. 鳥巢：鋼鐵巢狀結構，建築史上的奇蹟。\n2. 水立方：外觀由無數個膜結構氣泡組成，呼應天圓地方。' },
+          { time: '下午', title: '三里屯太古里', emoji: '☕', desc: '時尚潮流商圈，適合放鬆逛街喝下午茶。', hours: '10:00-22:00' }
+        ]
+      },
+      {
+        id: 'day4', date: '2/24', dayOfWeek: '二',
+        events: [
+          { time: '上午', title: '慕田峪長城', emoji: '🏔️', deco: 'fa-mountain', desc: '強烈建議搭纜車上下。', hours: '07:30-17:30', ticket: true, showHistory: false, 
+            history: '由明代大將徐達建造，植被覆蓋率達90%，遊客較少適合拍照。\n\n🌟 必看亮點：\n1. 正關台：由三座敵樓並立而成，極為罕見。\n2. 密集的敵樓：全長僅5.4公里密佈22座敵樓。\n3. 纜車路線：直達第14台，是視野最開闊的精華路段。' }
+        ]
+      },
+      {
+        id: 'day5', date: '2/25', dayOfWeek: '三',
+        events: [
+          { time: '上午', title: '天安門廣場', emoji: '🚩', desc: '北京必遊之首。', hours: '需提前預約', showHistory: false, 
+            history: '世界最大的城市廣場，見證無數重大歷史事件，周邊環繞人民大會堂與國家博物館。' },
+          { time: '上午', title: '北京故宮博物院', emoji: '🐉', deco: 'fa-chess-rook', desc: '走中軸線 + 東西六宮精華。', hours: '08:30-16:30', ticket: true, showHistory: false, 
+            history: '🌟 你的專屬紫禁城路線導覽：\n\n1. 午門：紫禁城正門，皇帝大典前閱兵、頒發曆書之地。\n2. 武英殿：清代皇家修書處，著名的《四庫全書》曾在此編纂。\n3. 太和殿 (金鑾殿)：故宮規格最高的建築，重大慶典在此舉行，屋頂有獨一無二的10個脊獸。\n4. 中和殿：皇帝出席典禮前休息、接受朝拜的場所。\n5. 保和殿：清代科舉最高級別「殿試」考場。\n6. 慈寧宮：著名的太后宮區。\n7. 乾清宮：內廷正殿，殿內懸掛著著名的「正大光明」匾額。\n8. 交泰殿：存放象徵皇權的25方御舟玉璽。\n9. 坤寧宮：明代皇后寢宮，清代改為薩滿教祭神場所。\n10. 御花園：皇家休閒庭院。\n11. 東西六宮：嬪妃居所。先逛西六宮，再逛東六宮，最後來到齋宮(皇帝齋戒處)。\n12. 九龍壁(珍寶館)：欣賞單面琉璃影壁與極致奢華的金銀玉翠。\n13. 鐘錶館：展示西洋製造的奇巧機械鐘錶，巧奪天工。\n14. 神武門：北門出口，城樓上有鐘鼓。' },
+          { time: '下午', title: '景山公園', emoji: '📷', desc: '從神武門出對面即是，俯瞰故宮全景絕佳點。', hours: '06:00-21:00', ticket: true },
+          { time: '晚上', title: '四季民福烤鴨', emoji: '🦆', desc: '需排隊，享受地道北京烤鴨。', hours: '10:30-22:00' }
+        ]
+      },
+      {
+        id: 'day6', date: '2/26', dayOfWeek: '四',
+        events: [
+          { time: '上午', title: '頤和園', emoji: '❄️', deco: 'fa-water', desc: '中國最完整的皇家園林。', hours: '06:30-18:00', ticket: true, showHistory: false, 
+            history: '清朝皇家行宮御苑。主要看點：萬壽山、冬天結冰的昆明湖、長滿彩畫的長廊，以及慈禧挪用軍費造的石舫。' },
+          { time: '下午', title: '圓明園 / 清華北大', emoji: '🏛️', desc: '怕累可回市區或僅在大學門口拍照。', hours: '07:00-17:30', ticket: true, showHistory: false, 
+            history: '曾譽為「萬園之園」。必看亮點：西洋樓遺址「大水法」，殘垣斷壁靜靜訴說著晚清歷史滄桑。' }
+        ]
+      },
+      {
+        id: 'day7', date: '2/27', dayOfWeek: '五',
+        events: [
+          { time: '上午', title: '雍和宮', emoji: '📿', desc: '北京香火最旺的藏傳佛教寺院。', hours: '09:00-16:30', ticket: true },
+          { time: '下午', title: '恭王府博物館', emoji: '🧧', deco: 'fa-gem', desc: '參觀完可順遊附近國子監與孔廟。', hours: '08:30-17:00', ticket: true, showHistory: false, 
+            history: '初為貪官和珅府邸。「一座恭王府，半部清代史」。\n\n🌟 必看亮點：\n1. 福字碑：藏在秘雲洞中，為康熙御筆，是鎮園之寶。\n2. 錫晉齋：採用金絲楠木裝修，是嘉慶賜死和珅的罪狀之一。' },
+          { time: '傍晚', title: '什剎海 / 南鑼鼓巷', emoji: '🛺', desc: '坐人力車逛胡同，湖邊散步。', hours: '全天開放' }
+        ]
+      },
+      {
+        id: 'day8', date: '2/28', dayOfWeek: '六',
+        events: [
+          { time: '上午', title: '飯店周邊補貨', emoji: '🛍️', desc: '睡個懶覺，整理行李，最後採買。', hours: '-' },
+          { time: '中午', title: '出發前往機場', emoji: '🛫', desc: '預留交通與安檢時間，平安賦歸。', hours: '24小時' }
+        ]
+      }
+    ];
+
+    createApp({
+      setup() {
+        const days = ref(itineraryData);
+        const selectedDayId = ref('day1'); 
+        
+        const showTodo = ref(false);
+        const showExpenseList = ref(false);
+        const showExpenseForm = ref(false);
+
+        const weatherMap = ref({});
+        const todayWeather = computed(() => {
+          const dayData = days.value.find(d => d.id === selectedDayId.value);
+          if (!dayData) return null;
+          const reqDate = `2026-02-${dayData.date.split('/')[1]}`;
+          return weatherMap.value[reqDate] || null;
+        });
+
+        const fetchWeather = async () => {
+          try {
+            const res = await fetch('https://api.open-meteo.com/v1/forecast?latitude=39.9042&longitude=116.4074&daily=temperature_2m_max,temperature_2m_min,apparent_temperature_max,apparent_temperature_min,weathercode&timezone=Asia%2FShanghai');
+            const data = await res.json();
+            
+            data.daily.time.forEach((dateStr, idx) => {
+              const max = Math.round(data.daily.temperature_2m_max[idx]);
+              const min = Math.round(data.daily.temperature_2m_min[idx]);
+              const appMax = Math.round(data.daily.apparent_temperature_max[idx]);
+              const appMin = Math.round(data.daily.apparent_temperature_min[idx]);
+              const code = data.daily.weathercode[idx];
+              
+              let icon = '⛅';
+              if (code <= 1) icon = '☀️';
+              else if (code <= 3) icon = '⛅';
+              else if (code <= 48) icon = '🌫️';
+              else if (code <= 67) icon = '🌧️';
+              else icon = '❄️';
+
+              let advice = '天氣涼爽，建議洋蔥式穿搭';
+              if (appMax < 5) advice = '極度嚴寒，必備羽絨衣、發熱衣與防風手套';
+              else if (appMax < 12) advice = '天氣寒冷，建議穿著厚大衣與毛衣';
+
+              weatherMap.value[dateStr] = { max, min, appMax, appMin, icon, advice };
+            });
+          } catch(e) {
+            const mockDates = ['2026-02-21','2026-02-22','2026-02-23','2026-02-24','2026-02-25','2026-02-26','2026-02-27','2026-02-28'];
+            mockDates.forEach(d => {
+               weatherMap.value[d] = { max: 6, min: -2, appMax: 3, appMin: -5, icon: '⛅', advice: '極度嚴寒，必備羽絨衣與防風手套' };
+            });
+          }
+        };
+
+        onMounted(() => fetchWeather());
+
+        const todos = ref([
+          { text: '確認台胞證有效期限', done: true },
+          { text: '下載高德地圖與支付寶/微信', done: true },
+          { text: '預約故宮門票 (提前7天)', done: false },
+          { text: '準備極地保暖衣物 (毛帽、手套)', done: false }
+        ]);
+        const newTodoText = ref('');
+        const addTodo = () => {
+          if (newTodoText.value.trim()) {
+            todos.value.push({ text: newTodoText.value.trim(), done: false });
+            newTodoText.value = '';
+          }
+        };
+        const removeTodo = (idx) => todos.value.splice(idx, 1);
+
+        const categories = [
+          { name: '飲食', icon: 'fa-utensils' },
+          { name: '交通', icon: 'fa-train-subway' },
+          { name: '住宿', icon: 'fa-bed' },
+          { name: '門票', icon: 'fa-ticket' },
+          { name: '購物', icon: 'fa-bag-shopping' },
+          { name: '其他', icon: 'fa-star' }
+        ];
+        
+        const paymentMethods = [
+          '支付寶-永豐大戶卡',
+          '支付寶-匯豐旅人卡',
+          '信用卡-台新Richart卡',
+          '信用卡-國泰CUBE卡',
+          '現金'
+        ];
+
+        const expenses = ref([]);
+        const exchangeRate = 4.4; 
+        
+        // 快捷匯率換算邏輯
+        const quickRmb = ref(null);
+        const quickTwd = ref(null);
+        
+        const handleQuickRmbInput = () => {
+          if (quickRmb.value !== '' && quickRmb.value !== null) {
+            quickTwd.value = Math.round(quickRmb.value * exchangeRate);
+          } else {
+            quickTwd.value = null;
+          }
+        };
+
+        const handleQuickTwdInput = () => {
+          if (quickTwd.value !== '' && quickTwd.value !== null) {
+            quickRmb.value = Number((quickTwd.value / exchangeRate).toFixed(2));
+          } else {
+            quickRmb.value = null;
+          }
+        };
+
+        const initExpense = {
+          dateId: 'day1', category: '飲食', name: '', rmb: null, twd: null, method: '支付寶-永豐大戶卡', payer: 'Wayne', note: ''
+        };
+        const newExpense = ref({ ...initExpense });
+        const editingId = ref(null);
+
+        const calcTwd = () => {
+          if (newExpense.value.rmb !== '' && newExpense.value.rmb !== null) {
+            newExpense.value.twd = Math.round(newExpense.value.rmb * exchangeRate);
+          } else {
+            newExpense.value.twd = null;
+          }
+        };
+        const calcRmb = () => {
+          if (newExpense.value.twd !== '' && newExpense.value.twd !== null) {
+            newExpense.value.rmb = Number((newExpense.value.twd / exchangeRate).toFixed(2));
+          } else {
+            newExpense.value.rmb = null;
+          }
+        };
+
+        const openAddExpense = () => {
+          editingId.value = null;
+          newExpense.value = { ...initExpense, dateId: selectedDayId.value };
+          showExpenseForm.value = true;
+        };
+
+        const openEditExpense = (exp) => {
+          editingId.value = exp.id;
+          newExpense.value = { ...exp };
+          showExpenseForm.value = true;
+        };
+
+        const deleteExpense = (id) => {
+          if (confirm('確定要刪除這筆花費紀錄嗎？')) {
+            expenses.value = expenses.value.filter(e => e.id !== id);
+          }
+        };
+
+        const saveExpense = () => {
+          if (!newExpense.value.name || !newExpense.value.rmb) {
+            alert('請輸入項目名稱與金額');
+            return;
+          }
+          const targetDay = days.value.find(d => d.id === newExpense.value.dateId);
+          const finalExp = {
+            ...newExpense.value,
+            dateStr: `${targetDay.date} (${targetDay.dayOfWeek})`,
+            twd: newExpense.value.twd || Math.round(newExpense.value.rmb * exchangeRate)
+          };
+
+          if (editingId.value) {
+            const idx = expenses.value.findIndex(e => e.id === editingId.value);
+            if (idx !== -1) expenses.value[idx] = finalExp;
+          } else {
+            finalExp.id = Date.now();
+            expenses.value.push(finalExp);
+          }
+          showExpenseForm.value = false;
+        };
+
+        // 根據消費類別設定專屬的背景色與字體顏色
+        const categoryStyles = {
+          '飲食': 'bg-orange-100 text-orange-600',
+          '交通': 'bg-blue-100 text-blue-600',
+          '住宿': 'bg-indigo-100 text-indigo-600',
+          '門票': 'bg-emerald-100 text-emerald-600',
+          '購物': 'bg-rose-100 text-rose-600',
+          '其他': 'bg-gray-200 text-gray-600'
+        };
+
+        const getCategoryIcon = (catName) => {
+          const cat = categories.find(c => c.name === catName);
+          return cat ? cat.icon : 'fa-circle-dollar-to-slot';
+        };
+
+        const getCategoryStyle = (catName) => {
+          return categoryStyles[catName] || 'bg-gray-100 text-gray-600';
+        };
+
+        const currentDayData = computed(() => days.value.find(d => d.id === selectedDayId.value));
+        
+        const sortedExpenses = computed(() => {
+          return [...expenses.value].sort((a, b) => {
+            const indexA = days.value.findIndex(d => d.id === a.dateId);
+            const indexB = days.value.findIndex(d => d.id === b.dateId);
+            if (indexB !== indexA) {
+              return indexB - indexA; 
+            }
+            return b.id - a.id; 
+          });
+        });
+
+        const totalTwd = computed(() => expenses.value.reduce((sum, e) => sum + e.twd, 0).toLocaleString());
+
+        return {
+          exchangeRate, quickRmb, quickTwd, handleQuickRmbInput, handleQuickTwdInput,
+          days, selectedDayId, currentDayData, todayWeather,
+          showTodo, showExpenseList, showExpenseForm,
+          todos, newTodoText, addTodo, removeTodo,
+          categories, paymentMethods, newExpense, calcTwd, calcRmb, 
+          openAddExpense, openEditExpense, deleteExpense, saveExpense, getCategoryIcon, getCategoryStyle,
+          sortedExpenses, totalTwd, editingId
+        };
+      }
+    }).mount('#app');
+  </script>
+</body>
+</html>
